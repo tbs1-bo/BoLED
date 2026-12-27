@@ -14,3 +14,38 @@ Die wichtigsten Informationen zu den ICs wurden den Datenblättern entnommen.
 ![Datenblattauszüge 1](schaltung/datenblattauszug1.jpg)
 
 ![Datenblattauszüge 2](schaltung/datenblattauszug2.jpg)
+
+## Beschriften per Telefon
+Das Programm in `telefon/` nimmt SIP-Anrufe an (z. B. von einem DECT-Telefon im Eventphone-Netz) und zeigt getippten Text sofort auf der Anzeige.
+
+| Taste | Wirkung |
+|---|---|
+| `2`–`9` | Buchstaben durch mehrfaches Drücken: `2` = A, `22` = B, `222` = C |
+| `1` | Satzzeichen `. , ! ? - : /` |
+| `0` | Leerzeichen |
+| `*` | letztes Zeichen löschen |
+| `#` | Buchstaben sofort festlegen, sonst nach 1 s Pause |
+
+Nach dem Auflegen bleibt der Text stehen, ein neuer Anruf beginnt mit leerer Anzeige. Ein Anruf dauert höchstens 10 Minuten.
+
+### Einrichtung
+Verkabelung: USB-Seriell-Adapter (3,3 V) mit TX an GPIO16, RX an GPIO17 und GND an GND des ESP32.
+
+[flipflapflop](https://github.com/tbs1-bo/flipflapflop) muss neben diesem Repo liegen und eine `configuration.py` enthalten (Kopie von `configuration_sample.py`).
+
+    sudo apt install baresip-core python3-serial
+    mkdir -p ~/.config/boled
+    install -m 600 telefon/telefon.beispiel.ini ~/.config/boled/telefon.ini
+
+In `telefon.ini` Nebenstelle und Passwort eintragen. Die Nebenstelle darf nur auf einem Gerät gleichzeitig angemeldet sein. Dann starten:
+
+    cd telefon
+    python3 telefon.py                        # Anruf → LED-Anzeige
+    python3 telefon.py --konsole              # Anruf → Terminal
+    python3 telefon.py --konsole --tastatur   # ohne Telefon und Anzeige
+    python3 -m unittest                       # Tests
+
+Dauerbetrieb auf dem Raspberry Pi (Pfade und Benutzer in der Unit anpassen):
+
+    sudo cp boled-telefon.service /etc/systemd/system/
+    sudo systemctl enable --now boled-telefon
