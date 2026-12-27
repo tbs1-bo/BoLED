@@ -19,9 +19,11 @@ MODULPFADE = (
     "/usr/local/lib/baresip/modules",
 )
 
+RATE = 8000  # Abtastrate von G.711
+
 KONFIGURATION = """\
 call_max_calls 1
-audio_source aufile,{stille}
+audio_source aufile,{ton}
 audio_player aubridge,anrufer
 audio_alert aubridge,klingel
 ctrl_tcp_listen 127.0.0.1:{port}
@@ -92,15 +94,32 @@ def _modulpfad():
     raise RuntimeError("baresip-Module nicht gefunden: sudo apt install baresip-core")
 
 
+def ton_schreiben(ziel, dauer, ansage=None):
+    "Schreibt eine WAV-Datei mit `dauer` Sekunden: Ansage, danach Stille."
+    daten = b""
+    if ansage:
+        with wave.open(ansage, "rb") as w:
+            if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (1, 2, RATE):
+                raise ValueError(f"{ansage}: erwartet mono, 16 Bit, {RATE} Hz")
+            daten = w.readframes(w.getnframes())
+    laenge = 2 * RATE * dauer
+    with wave.open(ziel, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(daten[:laenge].ljust(laenge, b"\0"))
+
+
 class Baresip:
     """Startet baresip und legt (Art, Taste) in die übergebene Queue.
 
-    Der Anrufer hört Stille. An deren Ende legt baresip auf, `hoechstdauer`
+    Der Anrufer hört die Ansage, danach Stille. An deren Ende legt baresip auf, `hoechstdauer`
     (Sekunden) begrenzt damit auch das Gespräch.
     """
 
     def __init__(self, queue, server, nebenstelle, passwort, hoechstdauer=600,
-                 programm="baresip", module=None, kontozusatz="", zusatz=""):
+                 programm="baresip", module=None, kontozusatz="", zusatz="",
+                 ansage=None):
         if any(z in passwort for z in ';>" \n'):
             raise ValueError("Passwort enthält für baresip unzulässige Zeichen")
         self.queue = queue
@@ -108,14 +127,10 @@ class Baresip:
         self._port = _freier_port()
         self._prozess = None
 
-        stille = self._pfad("stille.wav")
-        with wave.open(stille, "wb") as w:
-            w.setnchannels(1)
-            w.setsampwidth(2)
-            w.setframerate(8000)
-            w.writeframes(bytes(2 * 8000 * hoechstdauer))
+        ton = self._pfad("ton.wav")
+        ton_schreiben(ton, hoechstdauer, ansage)
         self._schreiben("config", KONFIGURATION.format(
-            stille=stille, port=self._port, module=module or _modulpfad(),
+            ton=ton, port=self._port, module=module or _modulpfad(),
             zusatz=zusatz))
         self._schreiben("accounts",
                         f"<sip:{nebenstelle}@{server}>;auth_pass={passwort}"

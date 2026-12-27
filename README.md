@@ -26,7 +26,14 @@ Das Programm in `telefon/` nimmt SIP-Anrufe an (z. B. von einem DECT-Telefon im 
 | `*` | letztes Zeichen löschen |
 | `#` | Buchstaben sofort festlegen, sonst nach 1 s Pause |
 
+Zu Beginn erklärt eine Ansage die Bedienung. Tippen geht schon währenddessen.
+
 Nach dem Auflegen bleibt der Text stehen, ein neuer Anruf beginnt mit leerer Anzeige. Ein Anruf dauert höchstens 10 Minuten.
+
+### Ansage
+Die Ansage liegt in `telefon/ansage.wav` und lässt sich durch eine eigene Aufnahme ersetzen (mono, 16 Bit, 8000 Hz):
+
+    sox aufnahme.wav -r 8000 -c 1 -b 16 telefon/ansage.wav
 
 ### Einrichtung
 Verkabelung: USB-Seriell-Adapter (3,3 V) mit TX an GPIO16, RX an GPIO17 und GND an GND des ESP32.

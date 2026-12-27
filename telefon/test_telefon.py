@@ -1,4 +1,7 @@
+import os
+import tempfile
 import unittest
+import wave
 
 import baresip
 import telefon
@@ -100,6 +103,34 @@ class SteuerungTest(unittest.TestCase):
         puffer = self.anzeige.display.buffer
         cursor = [x for x in range(120) if puffer[6 * 120 + x]]
         self.assertEqual(cursor, [116, 117, 118])
+
+
+class TonTest(unittest.TestCase):
+    def setUp(self):
+        ordner = tempfile.TemporaryDirectory()
+        self.addCleanup(ordner.cleanup)
+        self.ziel = os.path.join(ordner.name, "ton.wav")
+
+    def lesen(self, pfad):
+        with wave.open(pfad, "rb") as w:
+            return w.readframes(w.getnframes())
+
+    def test_ansage_dann_stille(self):
+        ansage = self.lesen(telefon.ANSAGE)
+        baresip.ton_schreiben(self.ziel, 60, telefon.ANSAGE)
+        ton = self.lesen(self.ziel)
+        self.assertEqual(len(ton), 2 * baresip.RATE * 60)
+        self.assertTrue(any(ansage))
+        self.assertEqual(ton[:len(ansage)], ansage)
+        self.assertFalse(any(ton[len(ansage):]))
+
+    def test_falsches_format(self):
+        with wave.open(self.ziel, "wb") as w:
+            w.setnchannels(2)
+            w.setsampwidth(2)
+            w.setframerate(44100)
+        with self.assertRaises(ValueError):
+            baresip.ton_schreiben(self.ziel + "2", 1, self.ziel)
 
 
 if __name__ == "__main__":

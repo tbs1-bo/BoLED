@@ -18,6 +18,7 @@ BREITE, HOEHE = 120, 7
 ZEICHENBREITE, ZEICHENHOEHE = 4, 6
 SPALTEN = BREITE // ZEICHENBREITE
 HIER = os.path.dirname(os.path.abspath(__file__))
+ANSAGE = os.path.join(HIER, "ansage.wav")
 KONFIGURATION = "~/.config/boled/telefon.ini"
 
 
@@ -154,7 +155,7 @@ def main():
         else:
             telefon = baresip.Baresip(
                 q, conf.get("server", "voip.eventphone.de"),
-                conf["nebenstelle"], conf["passwort"])
+                conf["nebenstelle"], conf["passwort"], ansage=ANSAGE)
             telefon.starten()
         while True:
             try:
